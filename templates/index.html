@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор постов</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Генератор постов для товара</h1>
+    <p class="subtitle">Вставьте ссылку на товар — AI напишет продающий пост</p>
+
+    <form id="postForm">
+
+        <!-- Ссылка на товар (обязательное поле) -->
+        <div class="field">
+            <label for="product_url">
+                Ссылка на товар <span class="required">*</span>
+            </label>
+            <input
+                type="url"
+                id="product_url"
+                name="product_url"
+                placeholder="https://example.com/product"
+                required
+            >
+        </div>
+
+        <!-- Название товара -->
+        <div class="field">
+            <label for="name">Название товара</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="Например: Умная колонка Pro"
+            >
+        </div>
+
+        <!-- Цена / выгода -->
+        <div class="field">
+            <label for="price">Цена или выгода</label>
+            <input
+                type="text"
+                id="price"
+                name="price"
+                placeholder="Например: всего 2 990 руб. или скидка 30%"
+            >
+        </div>
+
+        <!-- Настроение поста -->
+        <div class="field">
+            <label for="mood">Настроение поста</label>
+            <select id="mood" name="mood">
+                <option value="радостное">Радостное</option>
+                <option value="профессиональное">Профессиональное</option>
+                <option value="успокаивающее">Успокаивающее</option>
+                <option value="энергичное">Энергичное</option>
+            </select>
+        </div>
+
+        <!-- Кнопка генерации -->
+        <button type="submit" class="btn btn-primary" id="generateBtn">
+            Сформировать пост
+        </button>
+
+    </form>
+
+    <!-- Сообщение об ошибке -->
+    <div id="errorMsg" class="error-box" style="display:none;"></div>
+
+    <!-- Индикатор загрузки -->
+    <div id="loadingBlock" style="display:none;">
+        <div class="loader"></div>
+        <p class="loading-text">AI генерирует пост...</p>
+    </div>
+
+    <!-- Блок с готовым постом -->
+    <div id="resultBlock" style="display:none;">
+
+        <h2>Готовый пост</h2>
+
+        <div class="post-box" id="postBox"></div>
+
+        <button class="btn btn-copy" id="copyBtn">
+            Скопировать пост
+        </button>
+
+        <span id="copiedMsg" class="copied-msg" style="display:none;">
+            Пост скопирован
+        </span>
+
+    </div>
+
+</div>
+
+<script>
+    const form = document.getElementById('postForm');
+    const resultBlock = document.getElementById('resultBlock');
+    const loadingBlock = document.getElementById('loadingBlock');
+    const postBox = document.getElementById('postBox');
+    const copyBtn = document.getElementById('copyBtn');
+    const copiedMsg = document.getElementById('copiedMsg');
+    const errorMsg = document.getElementById('errorMsg');
+    const generateBtn = document.getElementById('generateBtn');
+
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        errorMsg.style.display = 'none';
+        resultBlock.style.display = 'none';
+        loadingBlock.style.display = 'none';
+
+        const formData = new FormData(form);
+
+        // Показываем загрузку, блокируем кнопку
+        loadingBlock.style.display = 'block';
+        generateBtn.disabled = true;
+        generateBtn.textContent = 'Генерация...';
+
+        try {
+            const response = await fetch('/generate', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            loadingBlock.style.display = 'none';
+
+            if (response.ok) {
+                postBox.textContent = data.post;
+                resultBlock.style.display = 'block';
+                resultBlock.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                errorMsg.textContent = data.error;
+                errorMsg.style.display = 'block';
+            }
+        } catch(err) {
+            loadingBlock.style.display = 'none';
+            errorMsg.textContent = 'Произошла ошибка при подключении к серверу';
+            errorMsg.style.display = 'block';
+        } finally {
+            generateBtn.disabled = false;
+            generateBtn.textContent = 'Сформировать пост';
+        }
+    });
+
+    copyBtn.addEventListener('click', function() {
+        navigator.clipboard.writeText(postBox.textContent).then(function() {
+            copiedMsg.style.display = 'inline';
+            setTimeout(function() {
+                copiedMsg.style.display = 'none';
+            }, 2000);
+        });
+    });
+</script>
+
+</body>
+</html>
